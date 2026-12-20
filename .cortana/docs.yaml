@@ -1,0 +1,13 @@
+docs:
+  categories:
+    - key: scenarios
+      path: docs/scenarios
+    - key: designs
+      path: docs/designs
+      depth: 1
+    - key: research
+      path: docs/research
+    - key: adr
+      path: docs/adr
+    - key: architecture
+      path: docs/architecture
