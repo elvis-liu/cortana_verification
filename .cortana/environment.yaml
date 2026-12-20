@@ -1,0 +1,4 @@
+# .cortana/environment.yaml — host dev-environment declaration.
+# Written by `tools/devsuite.py install`; hand-editing is a first-class
+# maintenance face (the host is the life-long source, install-spec §8).
+language: py

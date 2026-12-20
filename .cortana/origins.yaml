@@ -1,0 +1,21 @@
+language: zh-CN
+scenarios_dir: docs/scenarios
+pool:
+  dir: docs/origins
+  queues:
+    - key: ideas
+      path: ideas.md
+      nature: 探索性想法——「要是能 X 就好了」类，尚不明确要不要做
+    - key: issues
+      path: issues.md
+      nature: 已知缺陷与问题，含 issue 摘要与链接
+    - key: requests
+      path: requests.md
+      nature: 明确的功能请求，用户 / 使用方点名要的
+    - key: future-work
+      path: future-work.md
+      shard_dir: future-work
+      nature: 设计文档 Future work / 遗留待办收尾引流的「本期不做」事项，Source 须指回原设计文档
+    - key: tech-debt
+      path: tech-debt.md
+      nature: 明知凑合的实现、remediation 没吃完的部分
