@@ -8,7 +8,6 @@
 
 ## 队列
 
-（暂无条目）
 
 ### Existing idea
 - ID: O-001
