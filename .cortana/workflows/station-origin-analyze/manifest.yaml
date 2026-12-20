@@ -1,0 +1,15 @@
+# 【套件模板·出生源】站点工作流 manifest——替换面:project_namespace 的
+# `verify_fix_six` → 宿主项目命名空间。取材:.cortana/workflows/station-origin-analyze/。
+# bundle_id 自动派生为 "workflow:station-origin-analyze"
+version: "1"
+name: "station-origin-analyze"
+display_name: "站点·需求分析"
+description: "origin-analyze 产出 scenario 文档 → 评审面摘要 → human review（摘要/全文 + 块级批注；revise / 按标注修改循环）→ chain-commit 提交链分支"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["design"]
+project_namespace: "verify_fix_six"
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief
