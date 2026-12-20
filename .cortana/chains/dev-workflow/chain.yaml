@@ -1,0 +1,22 @@
+# 【套件模板·出生源】开发流程短链——实例化入宿主 .cortana/chains/<chain>/ 后宿主为一生维护源。
+# 替换面:每站 task.workflow 的 `verify_live_fail_two/station-*` 前缀 → 宿主项目命名空间
+# (占位值保持引号,替换后仍为合法 YAML);`{{ chain.topic }}` 为开链运行占位,安装时保留。
+# 取材:狗粮实态 .cortana/chains/dev-workflow/ 占位符化(devsuite-bootstrap-spec §7)。
+# 本链为闭合短链:只保留已出货的 analyze 站,无后继、无推荐、无 policies 段——
+# 引用闭包在「套件自带 ∪ 平台 preset 池」内闭合;完整开发链(8 站)随 O-1326 恢复。
+# 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
+head: analyze
+stations:
+  analyze:
+    # 链首站同规则声明 head 双模板(chain-head-unification D1/D3):title /
+    # description 均为开链渲染模板(占位符仅 chain.topic),开链请求只填
+    # chain_topic;渲染后 description 经 station-origin-analyze 的
+    # input.task_fields(description → brief)流入 head 站初始 context,
+    # 供本站及下游各站消费。
+    task:
+      title: 需求分析 - {{ chain.topic }}
+      description: 完成主题「{{ chain.topic }}」的需求分析,产出 scenario 文档(固定六段结构)。
+      type: design
+      workflow: "verify_live_fail_two/station-origin-analyze"
+    outputs:
+      scenario_doc: "$.context.doc_path"
