@@ -1,0 +1,4 @@
+version: "1"
+name: "dev-workflow"
+display_name: "开发流程主链"
+description: "开发流程图的主干与捷径:需求分析 →(黑盒 spec)→ 功能设计 → 分阶段落地(循环)→(BDD 转守护)→ 收尾"
