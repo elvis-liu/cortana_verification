@@ -1,1 +1,0 @@
-# cortana_verification
