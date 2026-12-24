@@ -106,16 +106,16 @@ docstring 保持一致（见 §8.2 决策）。
 
 **人工验收**
 
-- [ ] 打开 `tools/README.md`，不看源码即可说出两个工具的用途与调用方式。
-- [ ] 按文档命令执行 `python3 tools/check_all.py --help` 与 `python3 tools/pr_merge.py --help`，
+- [x] 打开 `tools/README.md`，不看源码即可说出两个工具的用途与调用方式。
+- [x] 按文档命令执行 `python3 tools/check_all.py --help` 与 `python3 tools/pr_merge.py --help`，
   参数名称与文档一致。
-- [ ] 确认 `README.md` 与 `tools/*.py` 未被修改（`git diff --stat` 只含设计文档、新 README、新测试）。
+- [x] 确认 `README.md` 与 `tools/*.py` 未被修改（`git diff --stat` 只含设计文档、新 README、新测试）。
 
 ## 7. 实施阶段
 
 各阶段顺序落地，每个阶段一个 PR；落地后勾选复选框。
 
-- [ ] **P0** — 新增 `tools/README.md`（按 §5.2 大纲）与 `tests/test_tools_readme.py`（按 §5.4 用例）。
+- [x] **P0** ✅ — 新增 `tools/README.md`（按 §5.2 大纲）与 `tests/test_tools_readme.py`（按 §5.4 用例）（**2026-12-24 完成**）。
   Validation: `python3 tools/check_all.py` 全绿；按 §6 人工验收项走查一遍。
   - Mandatory checklist:
     - [x] 落地前确认 §8.1（文档位置：`tools/README.md`）决策。
