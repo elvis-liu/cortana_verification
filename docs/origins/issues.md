@@ -10,7 +10,7 @@
 
 ### 快速修复验证：修复标题末尾多余空格
 - ID: O-001
-- Status: open
+- Status: done（quick-fix: 链分支 chain/6b2c7890c8771528f76a4ea0；PR 随链尾 prit）
 - Source: verify 活栈验收
 - Summary: README 里有一行标题带多余尾随空格，需修掉并保持其余文本不变。
 
