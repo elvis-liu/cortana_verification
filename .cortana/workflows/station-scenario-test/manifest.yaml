@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-scenario-test"
+version: "1"
+name: "station-scenario-test"
+display_name: "站点·scenario test"
+description: "scenario-test skill 把已落地 AC 的 @wip spec 转真实守护并跑绿 → chain-commit 提交链分支"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["verify"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

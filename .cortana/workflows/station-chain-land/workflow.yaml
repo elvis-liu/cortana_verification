@@ -1,0 +1,133 @@
+# 站点 workflow：chain land 站（可复用链尾收口，chain-variants-lightweight-and-
+# quickfix §5.3.6；origin 收口见 chain-variants-lightweight-and-quickfix-refine
+# §4.5）。入口 origin_close（agent+query 内联：任务描述给出非空 origins 条目 ID
+# 则置 done，否则 no-op）→ origin_closed=true 经 land-commit（cortana/chain-commit，
+# 与 station-scenario-finalize 的 land-commit 逐字同形）→ land_open（以下四步
+# 逐字复制自 station-scenario-finalize 的链尾收口段）：land_open（cortana/prit
+# 链尾只建 PR，不跑门禁、不合入）→ land-gate（平台判定门：
+# 终局求证 → 确定性选门 → 裁决；`merge.verdict.collect` 只回填上游声明的 PR URL）→
+# 门禁失败派发 repair-verdict（cortana/chain-verdict-repair）/ 通过派发
+# merge-verdict（workspace.command.run 跑 tools/pr_merge.py 确定性合入）→ 回边重新
+# 取裁决，`merged` 才收尾。merge-verdict 是否派发由链策略 merge: auto 决定（平台
+# 设计 §5.2）；worktree 收口由平台在会话结束后自动拆除。
+default_persona: Coder
+
+steps:
+  origin_close:
+    kind: agent
+    type: query
+    prompt: |-
+      {{ $.input.brief }}
+      若以上任务描述给出非空的 origins 条目 ID（形如 O-NNN）：
+      1. 先 python3 -m agent_runner.mechanisms.origins show <ID> 确认条目状态；
+         已是 done（本链已收口）则不改文件；
+         否则 python3 -m agent_runner.mechanisms.origins set-status <ID> --status "done（quick-fix: 链分支 <git branch --show-current>；PR 随链尾 prit）"。
+      2. 不得修改其他文件、不得提交。
+      若没有 origins 条目 ID：不改任何文件。
+      完成后调 submit_result 提交 origin_closed（布尔：是否修改了 origins 池文件）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          origin_closed: {type: boolean}
+        required: [origin_closed]
+    outputs:
+      origin_closed: $.output.payload.origin_closed
+    transitions:
+      - {to: land-commit, when: "$.output.payload.origin_closed == true"}
+      - {to: land_open}
+
+  land-commit:
+    kind: agent
+    type: skill
+    skill: {name: cortana/chain-commit}
+    prompt: |-
+      请把本站（链尾收尾站）未提交的变更提交到当前 checkout 的链分支并
+      push（不建 PR；分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions: [{to: land_open}]
+
+  land_open:
+    kind: agent
+    type: skill
+    skill: {name: cortana/prit}
+    prompt: |-
+      链尾建 PR（只建不合入）。任务描述（链分支以当前检出分支为准）：
+      {{ $.input.brief }}
+      步骤：
+      1. git fetch origin；若 origin/main 领先链分支（git log <链分支>..origin/main
+         非空），先在链分支上 git merge origin/main 解决冲突，解完 git push ——
+         把链期积攒的冲突收在链尾、落在建 PR 前。
+      2. 走 prit 的「为既有 unmerged commits 建 PR」路径：此时工作区已干净、链分支
+         已含全链 commits，直接 push 并建 PR；PR title + body 概括整链（scenario
+         文档链接、各站 commit 列表、test plan 汇总）。
+      3. 不跑全量门禁、不合入：门禁由平台在收口步骤（land-gate）执行并裁决，合入
+         由确定性合入步骤（merge-verdict）完成。不要 gh pr merge、不要删除分支、
+         不要收口 worktree。
+      4. 链内 commits（changelog / origins 状态行 / 设计文档注记）已记录的用户决策
+         视为已确认，不要就同一事项重复询问用户。
+      PR 建成后即可调 submit_result 提交 change_request_url（PR 链接）——门禁与合并终局
+      由平台跟踪判定，不需要在回合内等待 CI / 合并完成，也不要对结局做任何断言。
+    result:
+      mode: structured
+      schema:
+        properties:
+          change_request_url: {type: string}
+        required: [change_request_url]
+    outputs:
+      change_request_url: $.output.payload.change_request_url
+    transitions: [{to: land-gate}]
+
+  land-gate:
+    kind: execute
+    type: merge.verdict.collect
+    input:
+      change_request_url: $.step.land_open.change_request_url
+    requires: [merge_verification]
+    verify_merge: true
+    verify_gate_mode: auto
+    verdict_sources: [checks]
+    verify_command: "CORTANA_TEST_MONGODB_URI=mongodb://cortana-test-mongodb:27017 CORTANA_TEST_DB_REQUIRED=1 uv run python tools/check_all.py --timeout 0"
+    verify_timeout_seconds: 3600
+    verdict_retry_limit: 3
+    transitions: [{to: __end__}]
+
+  merge-verdict:
+    kind: execute
+    type: workspace.command.run
+    workspace_command: "python3 tools/pr_merge.py"
+    requires: [merge_verification]
+    timeout_seconds: 2400
+    merge_verdict: true
+    transitions: [{to: land-gate}]
+
+  repair-verdict:
+    kind: agent
+    type: skill
+    skill: {name: cortana/chain-verdict-repair}
+    prompt: |-
+      按平台注入的裁决事实修复当前变更请求：事实在本轮 prompt 的
+      「## Verdict facts (platform-injected)」段（含 change_request_url / number /
+      local_verification），不要在链分支上盲猜失败原因；在链分支上修复、push，
+      然后调 submit_result 提交 summary（一句话说明修了什么、或为何无法修复）。
+      只复现指名的失败并验证受影响子集（失败测试模块 / 增量门禁
+      check_all.py --changed），不要自行运行完整 verify_command / 全量门禁——
+      push 后由 land-gate 在新 head 上权威重跑；合并冲突 / 基线漂移修复无需跑门禁。
+      不要建 PR、不要合入。
+    result:
+      mode: structured
+      schema:
+        properties:
+          summary: {type: string}
+        required: [summary]
+    repair_verdict: true
+    transitions: [{to: land-gate}]

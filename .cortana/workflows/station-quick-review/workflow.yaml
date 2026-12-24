@@ -1,0 +1,88 @@
+# 站点 workflow：quick review 站（chain-variants-lightweight-and-quickfix §5.3.5）。
+# 轻量只读 diff review（agent+query 内联 prompt，不单立 skill）→ verdict=concerns
+# 时站内 rework_fix（cortana/quick-fix 返工模式；verified=false → __fail__）→
+# land（cortana/chain-commit 提交链分支，不建 PR）；pass 直接 __end__（树干净，
+# 不提交）。返工是 step 不是链站：契约经 $.step.review.* 传递，不依赖会话继承。
+# 不自动返工循环：返工后由 verified 把关，不再二次 review。
+default_persona: Coder
+
+steps:
+  review:
+    kind: agent
+    type: query
+    prompt: |-
+      {{ $.input.brief }}
+      对本链分支相对主干（origin/main）的变更做轻量只读 review：查看
+      git log origin/main..HEAD 与 git diff origin/main...HEAD 及相关文件，
+      核对是否命中根因、是否满足验收方式、测试覆盖、无关改动与回归风险。
+      不得修改任何文件、不得提交。
+      结论规则：findings 含 blocker 或 should-fix → verdict=concerns，并在 findings
+      给出可执行修改要求（file + issue + suggestion）；无 blocker / should-fix →
+      verdict=pass。完成后调 submit_result 提交。
+    result:
+      mode: structured
+      schema:
+        properties:
+          verdict: {type: string, enum: [pass, concerns]}
+          summary: {type: string}
+          findings:
+            type: array
+            items:
+              type: object
+              properties:
+                severity: {type: string, enum: [blocker, should-fix, nice-to-have]}
+                file: {type: string}
+                issue: {type: string}
+                suggestion: {type: string}
+              required: [severity, issue, suggestion]
+        required: [verdict, summary, findings]
+    outputs:
+      verdict: $.output.payload.verdict
+      summary: $.output.payload.summary
+      findings: $.output.payload.findings
+    transitions:
+      - {to: rework_fix, when: "$.output.payload.verdict == concerns"}
+      - {to: __end__}
+
+  rework_fix:
+    kind: agent
+    type: skill
+    skill: {name: cortana/quick-fix}
+    prompt: |-
+      {{ $.input.brief }}
+      针对 review 的阻断项返工修复（模式：返工）：
+      review 摘要: {{ $.step.review.summary }}
+      review findings: {{ $.step.review.findings }}
+      修复后补测试、按任务描述中的验收方式验证并跑宿主增量门禁；不得建 PR。
+      完成后调 submit_result 提交 summary 与 verified。
+    result:
+      mode: structured
+      schema:
+        properties:
+          summary: {type: string}
+          verified: {type: boolean}
+        required: [summary, verified]
+    outputs:
+      rework_summary: $.output.payload.summary
+    transitions:
+      - {to: land, when: "$.output.payload.verified == true"}
+      - {to: __fail__, when: "$.output.payload.verified == false"}
+
+  land:
+    kind: agent
+    type: skill
+    skill: {name: cortana/chain-commit}
+    prompt: |-
+      请把本次 review 返工修复的未提交变更提交到当前 checkout 的链分支并 push
+      （不建 PR；分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions: [{to: __end__}]

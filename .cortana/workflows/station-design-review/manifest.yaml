@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-design-review"
+version: "1"
+name: "station-design-review"
+display_name: "站点·design review"
+description: "design-review skill 对已落地的设计做设计与实现双面复盘（产出 review 记录）→ human review → chain-commit 提交链分支"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["design"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

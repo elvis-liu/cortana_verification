@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-quick-review"
+version: "1"
+name: "station-quick-review"
+display_name: "站点·quick review"
+description: "轻量只读 diff review（verdict pass/concerns + findings）→ concerns 时站内 rework_fix（quick-fix 返工模式）→ chain-commit 提交链分支；pass 直接结束（树干净不提交）"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["review"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

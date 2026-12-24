@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-phase-implement"
+version: "1"
+name: "station-phase-implement"
+display_name: "站点·phase implement"
+description: "phase-implement skill 落地一个 phase（不自动入仓）→ land 时 chain-commit 提交链分支（每 phase 一个 commit）"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["develop"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

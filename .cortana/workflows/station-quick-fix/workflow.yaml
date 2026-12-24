@@ -1,0 +1,83 @@
+# 站点 workflow：quick fix 站（chain-variants-lightweight-and-quickfix §5.3.4）。
+# 三步同任务同会话链内 step 边界：analyze_reproduce（cortana/quick-analyze 只读：
+# 分析根因 → 实际复现 → 给出修复后验收方式；reproduced=false → __fail__）→
+# fix（cortana/quick-fix：最小修复 + 补测试 + 按验收验证 + 宿主增量门禁；
+# verified=false → __fail__）→ land（cortana/chain-commit 提交链分支，不建 PR）。
+# 全部跨 step 信息走 structured result + $.step.*，无任何 inherit_from_step。
+default_persona: Coder
+
+steps:
+  analyze_reproduce:
+    kind: agent
+    type: skill
+    skill: {name: cortana/quick-analyze}
+    prompt: |-
+      {{ $.input.brief }}
+      完成阶段一：分析根因、实际复现问题、给出明确的修复后验收方式（可为测试要求）。
+      不得修改产品代码；无法复现时以 reproduced=false 提交并说明阻塞。
+      完成后调 submit_result 提交 root_cause / repro_steps / repro_evidence /
+      acceptance / reproduced。
+      向用户提问（AskUserQuestion）时若有倾向选项，请把该选项 label 以「* 」开头标注
+      （前缀原样保留）——链执行策略的自动采纳依赖此标记。
+    result:
+      mode: structured
+      schema:
+        properties:
+          root_cause: {type: string}
+          repro_steps: {type: string}
+          repro_evidence: {type: string}
+          acceptance: {type: string}
+          reproduced: {type: boolean}
+        required: [root_cause, repro_steps, repro_evidence, acceptance, reproduced]
+    outputs:
+      root_cause: $.output.payload.root_cause
+      repro_steps: $.output.payload.repro_steps
+      repro_evidence: $.output.payload.repro_evidence
+      acceptance: $.output.payload.acceptance
+    transitions:
+      - {to: fix, when: "$.output.payload.reproduced == true"}
+      - {to: __fail__, when: "$.output.payload.reproduced == false"}
+
+  fix:
+    kind: agent
+    type: skill
+    skill: {name: cortana/quick-fix}
+    prompt: |-
+      {{ $.input.brief }}
+      根因: {{ $.step.analyze_reproduce.root_cause }}
+      复现步骤: {{ $.step.analyze_reproduce.repro_steps }}
+      复现证据: {{ $.step.analyze_reproduce.repro_evidence }}
+      修复后验收方式: {{ $.step.analyze_reproduce.acceptance }}
+      完成最小修复、补测试、按验收方式验证并跑宿主增量门禁；不要写设计文档、不要建 PR。
+      完成后调 submit_result 提交 summary 与 verified（验收验证与增量门禁是否通过）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          summary: {type: string}
+          verified: {type: boolean}
+        required: [summary, verified]
+    outputs:
+      summary: $.output.payload.summary
+    transitions:
+      - {to: land, when: "$.output.payload.verified == true"}
+      - {to: __fail__, when: "$.output.payload.verified == false"}
+
+  land:
+    kind: agent
+    type: skill
+    skill: {name: cortana/chain-commit}
+    prompt: |-
+      请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
+      分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions: [{to: __end__}]

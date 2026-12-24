@@ -1,0 +1,4 @@
+version: "1"
+name: "quick-fix"
+display_name: "快速修复链"
+description: "一次性快速修复流程（无上游 scenario、无设计文档）：分析复现与验收方式 → 最小修复与验证 → 轻量 review（有阻断项站内返工）→ 链尾收口"

@@ -1,0 +1,4 @@
+version: "1"
+name: "lightweight-design"
+display_name: "轻量设计链"
+description: "轻量设计与开发流程（无上游 scenario）：设计 → 分阶段落地 → 复盘 → 可选改进设计 → 收尾"

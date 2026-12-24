@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-refine-design"
+version: "1"
+name: "station-refine-design"
+display_name: "站点·refine design"
+description: "feature-design skill（refinement mode）按 review 记录的 gap 清单产出改进设计文档 → human review → chain-commit 提交链分支"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["design"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

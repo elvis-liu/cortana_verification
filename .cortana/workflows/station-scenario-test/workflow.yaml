@@ -1,0 +1,73 @@
+# 站点 workflow：scenario test 站：produce（摘 @wip、跑绿、翻译偏差修复）完成后
+# 直接 land（cortana/chain-commit 提交到链分支并 push，不建 PR）——无站内 human
+# review。红 spec 三类处置：spec 翻译偏差站内自修；实现真没到位走链内 test →
+# implement 返工回边重建实现站任务；AC 歧义链外回 origin-analyze（scenario §4 Out
+# 已记已知限制）。多后继站加 recommend 步（task-chain-advance-recommendation
+# §14.2）：继承 produce session 全上下文（唯一见过 spec 处置报告的上下文），从
+# 注入的 $.input.next_actions 中选出建议下一站并物化 $.context.next_action；放在
+# land 之后——推荐失败只 errored session 不阻塞提交成果，链侧求值落「推荐缺失」
+# 回退。链外执行 / 未注入时 land 直达 __end__，行为与无本步时完全一致。
+default_persona: Coder
+
+steps:
+  produce:
+    kind: agent
+    type: skill
+    skill: {name: cortana/scenario-test}
+    prompt: |-
+      请以以下任务描述为对象完成本站产出（scenario / design 文档路径见任务描述）：
+      {{ $.input.brief }}
+      按 AC ↔ design 阶段映射摘 @wip、跑宿主声明的增量门禁（gate.incremental）；
+      完成后调 submit_result 提交
+      doc_content（spec 处置报告全文：哪些 spec 转守护、pytest 结果、红 spec 处置）。
+      向用户提问（AskUserQuestion）时若有倾向选项，请把该选项 label 以
+      「* 」开头标注（前缀原样保留）——链执行策略的自动采纳依赖此标记。
+    result:
+      mode: structured
+      schema:
+        properties:
+          doc_content: {type: string}
+        required: [doc_content]
+    outputs:
+      doc_content: $.output.payload.doc_content
+    transitions: [{to: land}]
+
+  land:
+    kind: agent
+    type: skill
+    skill: {name: cortana/chain-commit}
+    prompt: |-
+      请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
+      分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions:
+      - {to: recommend, when: "$.input.next_actions != null"}
+      - {to: __end__}
+
+  recommend:
+    kind: agent
+    type: query
+    agent_session: {inherit_from_step: produce}
+    prompt: |-
+      本站工作已完成。请根据刚才的 spec 处置报告——是否全部转守护且跑绿、
+      红 spec 属哪类处置（实现未到位 / 站内自修 / AC 歧义）——从以下下一站
+      选项中选出建议的下一站，并以 next_action 提交所选站的 key：
+      {{ $.input.next_actions }}
+    result:
+      mode: structured
+      schema:
+        properties:
+          next_action: {type: string}
+        required: [next_action]
+    outputs:
+      next_action: $.output.payload.next_action
+    transitions: [{to: __end__}]

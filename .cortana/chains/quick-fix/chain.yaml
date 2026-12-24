@@ -1,0 +1,91 @@
+# 快速修复链(chain-variants-lightweight-and-quickfix D3–D7):无设计文档、无
+# scenario 的一次性修复。站序 fix → review → land(3 站):
+#   fix(station-quick-fix):analyze_reproduce(quick-analyze 只读:根因 + 实际复现 +
+#     修复后验收方式;reproduced=false → __fail__)→ fix(quick-fix 最小修复 + 补测试
+#     + 按验收验证 + 宿主增量门禁;verified=false → __fail__)→ land(chain-commit
+#     提交链分支,不建 PR);
+#   review(station-quick-review):轻量只读 diff review → concerns 时站内 rework_fix
+#     (quick-fix 返工模式;verified=false → __fail__)→ land(chain-commit);pass 直接
+#     __end__(树干净,不提交);
+#   land(station-chain-land):前置 origin_close(任务描述带非空 origins 条目 ID 则置
+#     done,否则 no-op)→ origin_closed=true 经 land-commit 提交池文件 → prit 只建 PR
+#     → land-gate ↔ repair-verdict / merge-verdict 判定门收口(merge-verdict 派发由
+#     策略 merge: auto 决定)。
+# 全程跨站信息走 outputs/inputs 声明;站内跨 step 信息走 structured result +
+# $.step.*,不写任何 agent_session / inherit_from_step。
+# 无人工 review step:人工把关由链策略控制(手动决策 / 全手动 → PR 等人 review +
+# 人工 merge;全自动 → 判定门通过后自动合入)。
+# 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
+head: fix
+stations:
+  fix:
+    # 链首站同规则声明 head 双模板(chain-head-unification D1/D3):title 占位符
+    # 仅 chain.topic;description 另允许可选 chain.origin_id(来源 origins 条目 ID,
+    # 非 origins 开链渲染空串;chain-variants-lightweight-and-quickfix-refine P1),
+    # 开链请求只填 chain_topic;渲染后 description 经 station-quick-fix 的
+    # input.task_fields(description → brief)流入 head 站初始 context。
+    # 主题来自 origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查(D7/D10)。
+    task:
+      title: 快速修复 - {{ chain.topic }}
+      description: |-
+        按主题「{{ chain.topic }}」完成快速修复：先分析并复现问题、明确修复后验收方式，
+        再修复、补测试、按验收方式验证并跑宿主增量门禁；不写设计文档、不建 PR。
+        来源 origins 条目: {{ chain.origin_id }}
+        若该行给出 ID（非空），直接 python3 -m agent_runner.mechanisms.origins show <id>
+        读取 Summary 作为背景；为空则按标题反查池条目（python3 -m
+        agent_runner.mechanisms.origins list）。
+      type: develop
+      workflow: cortana/station-quick-fix
+    outputs:
+      root_cause: "$.context.root_cause"
+      repro_steps: "$.context.repro_steps"
+      repro_evidence: "$.context.repro_evidence"
+      acceptance: "$.context.acceptance"
+      fix_summary: "$.context.summary"
+    next: [review]
+
+  # 轻量 review 站:只读审查链分支 diff(不修改代码);有阻断项时站内 rework_fix
+  # 自动返工并补一次 chain-commit,pass 直接结束。
+  review:
+    task:
+      title: 轻量 review - {{ chain.topic }}
+      description: |-
+        对本次修复做轻量 agent review（只读变更 diff，不修改代码）：核对是否命中根因、
+        是否满足验收方式、测试覆盖、无关改动与回归风险；有阻断项时站内返工修复。
+        根因: {{ fix.root_cause! }}；复现步骤: {{ fix.repro_steps! }}
+        复现证据: {{ fix.repro_evidence! }}；修复后验收方式: {{ fix.acceptance! }}
+        修复摘要: {{ fix.fix_summary! }}
+      type: review
+      workflow: cortana/station-quick-review
+    next: [land]
+
+  # 链尾收口站:可复用 station-chain-land(前置 origin_close / land-commit → prit 只建 PR
+  # → 判定门 ↔ 修复/合入)。
+  land:
+    task:
+      title: 收口 - {{ chain.topic }}
+      description: |-
+        为整链建 PR，按执行策略决定自动合入或等待人工 review 后人工合入；
+        链检测到 PR 合入后由平台收尾。链主题: {{ chain.topic }}
+        来源 origins 条目: {{ chain.origin_id }}
+      type: custom
+      workflow: cortana/station-chain-land
+
+# 执行策略(task-chain-execution-policy §5 DSL):声明三档供开链时选择或设默认。
+# 全自动另含 merge: auto(chain-policy-merge-and-inherit-decoupling §5.1):判定门
+# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = PR 建出后等人工
+# review + 人工合入。
+policies:
+  全自动:
+    advance: auto
+    auto_start: true
+    agent_decisions: adopt
+    permission_asks: grant
+    questions: adopt
+    end_chat: auto
+    merge: auto
+  手动决策:
+    advance: auto
+    auto_start: true
+    permission_asks: grant
+  全手动: {}

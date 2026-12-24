@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-quick-fix"
+version: "1"
+name: "station-quick-fix"
+display_name: "站点·quick fix"
+description: "quick-analyze 分析根因 + 实际复现 + 明确验收方式 → quick-fix 最小修复 + 补测试 + 按验收验证 + 宿主增量门禁 → chain-commit 提交链分支（不建 PR）"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["develop"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

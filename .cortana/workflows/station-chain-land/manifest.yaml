@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-chain-land"
+version: "1"
+name: "station-chain-land"
+display_name: "站点·chain land"
+description: "可复用链尾收口：origin_close（有 origins 条目则置 done）→ 条件 land-commit → prit 只建 PR → 平台判定门（确定性选门 / 裁决）→ 确定性合入步骤合入（策略 merge: auto 门控）→ 复核已合并收尾"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["custom"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief

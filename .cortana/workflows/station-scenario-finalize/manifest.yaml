@@ -1,0 +1,13 @@
+# bundle_id 自动派生为 "workflow:station-scenario-finalize"
+version: "1"
+name: "station-scenario-finalize"
+display_name: "站点·scenario finalize"
+description: "scenario-finalize skill 核验全落地 + 同步架构文档 + 遗留引流回 origins → chain-commit 提交链分支 → prit 只建 PR → 平台判定门（确定性选门 / 裁决）→ 确定性合入步骤合入 → 复核已合并收尾"
+workflow_yaml_file: "workflow.yaml"
+default_interaction_mode: "minimal"
+task_types: ["design"]
+project_namespace: cortana
+input:
+  task_fields:
+    - task_field: description
+      bind_to: brief
