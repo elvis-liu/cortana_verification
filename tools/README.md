@@ -36,6 +36,8 @@ python3 tools/pr_merge.py [--interval N] [--timeout N]
 - `--interval N` — CI polling interval in seconds (default `15`).
 - `--timeout N` — max time to wait for CI in seconds (default `1800`).
 
+Exit code: `0` on a completed merge, `1` on any refusal, CI failure, or timeout.
+
 Requires `gh` to be authenticated. When CI is disabled on the repository (e.g.
 Actions minutes exhausted), the remote gate is skipped with a loud log and the
 local `check_all.py` run becomes the merge gate. See the script docstring for

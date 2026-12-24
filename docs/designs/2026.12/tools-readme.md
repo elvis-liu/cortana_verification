@@ -1,5 +1,7 @@
 # 工具说明文档（tools/README.md）设计
 
+> **Reviewed**: 2026-12-24 — see [tools-readme-review.md](tools-readme-review.md) (design + implementation review pass; do not re-review).
+
 ## 1. 概述
 
 本设计来自 origins 池条目 [O-002](../../origins/ideas.md)（「轻量设计验证：补充一个小工具说明」），
