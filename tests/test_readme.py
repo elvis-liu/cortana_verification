@@ -14,6 +14,7 @@ EXPECTED_LINES = [
     "policy acceptance manual2",
     "",
     "Extra line with trailing spaces",
+    "Second extra line with trailing spaces",
 ]
 
 
