@@ -6,4 +6,4 @@ policy acceptance auto3
 policy acceptance manual1
 policy acceptance manual2
 
-Extra line with trailing spaces   
+Extra line with trailing spaces
