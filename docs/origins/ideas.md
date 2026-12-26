@@ -8,9 +8,8 @@
 
 ## 队列
 
-### 轻量设计验证：补充一个小工具说明
-- ID: O-002
-- Status: done（design: docs/designs/2026.12/tools-readme.md；PR 随链尾 prit）
-- Source: verify 活栈验收
-- Summary: 为仓库补一个最小的工具说明文档设计，验证轻量设计链从 origins 开链到收口。
-
+### 为 origins 池增加按队列与状态的统计视图
+- ID: O-007
+- Status: open
+- Source: verify 初始需求梳理
+- Summary: 当前 origins list 按队列逐条输出，条目增多后难以快速看清各状态分布，可考虑补充统计摘要（数量、按 Status 分组）。

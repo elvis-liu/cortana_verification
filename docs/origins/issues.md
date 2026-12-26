@@ -8,14 +8,8 @@
 
 ## 队列
 
-### 快速修复验证：修复标题末尾多余空格
-- ID: O-001
-- Status: done（quick-fix: 链分支 chain/6b2c7890c8771528f76a4ea0；PR 随链尾 prit）
-- Source: verify 活栈验收
-- Summary: README 里有一行标题带多余尾随空格，需修掉并保持其余文本不变。
-
-### 无法复现的验证条目
+### 修复 future-work 分片引用的 origins README 缺失
 - ID: O-006
 - Status: open
-- Source: verify 活栈验收
-- Summary: 仓库中的构建脚本在运行时会立即崩溃并报错，请复现并修复。
+- Source: docs/origins/future-work/2026-12-24-6b2c7e1dc8771528f76a5524.md
+- Summary: future-work 分片以 ../README.md 为条目语法权威，但 docs/origins/README.md 不存在，导致分片中的引用链接悬空。

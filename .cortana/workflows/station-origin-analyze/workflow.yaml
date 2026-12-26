@@ -1,11 +1,15 @@
-# 站点 workflow：需求分析站（origin-e2e-orchestration §5 / 附录 B 模板，本文件是维护源）。
+# 【套件模板·出生源】站点 workflow——skill 引用为裸名平台 preset 件
+# (`origin-analyze` / `review-summarize` / `chain-commit`),经 preset 池解析闭合;
+# manifest 的 `project_namespace` 与链模板的 workflow 前缀走 `verify_pinit_live` 替换面。
+# 取材:.cortana/workflows/station-origin-analyze/。
+# 站点 workflow：需求分析站（origin-e2e-orchestration §5 / 附录 B 模板）。
 # 站点骨架：skill step 产出（workspace 落盘）→ summarize（评审面摘要落
 # .cortana/state/，见 review-doc-summarize-annotations §9）→ human review_doc
 # （初稿复审：默认摘要视图、可切全文并做块级批注；只读咨询对话 + 两选项 —— 接受 /
 # 按标注修改）→ annotate（新会话按文档路径 + 批注修改，覆盖写回原文件）→ resummarize
 # （在上一版摘要上增量更新）→ review 回环重入（visit+1；review 恒引原始路径步骤，
 # annotate 每轮覆盖写原文件，pause 时读文件恒取最新内容）→ land（声明式
-# 调 cortana/chain-commit 提交到链分支并 push，不建 PR；commit_sha 经
+# chain-commit 提交到链分支并 push，不建 PR；commit_sha 经
 # child_outputs 回流主任务）→ recommend（链上多后继站推进推荐，task-chain-advance-
 # recommendation §14.2：继承 analyze session 全上下文，从注入的 $.input.next_actions
 # 中选出建议下一站并物化 $.context.next_action；放在 land 之后——推荐失败只 errored
@@ -18,7 +22,7 @@ steps:
   analyze:
     kind: agent
     type: skill
-    skill: {name: cortana/origin-analyze}
+    skill: {name: "origin-analyze"}
     prompt: |-
       以下为需要分析的目标：{{ $.input.brief }}
       产物文档保存到项目约定的 scenario 目录；完成后调 submit_result 提交
@@ -38,7 +42,7 @@ steps:
   summarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       阅读 {{ $.step.analyze.doc_path }} 全文，按 skill 约定生成评审面摘要，
       写入 .cortana/state/review-summaries/ 下的约定路径；完成后调
@@ -104,7 +108,7 @@ steps:
   resummarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       文档已更新。上一版摘要位于 {{ $.step.summarize.summary_path }}：先读它，
       在保留仍然成立内容的前提下更新摘要，覆盖写回同一路径；完成后调
@@ -122,7 +126,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：
@@ -143,7 +147,7 @@ steps:
   recommend:
     kind: agent
     type: query
-    agent_session: {inherit_from_step: analyze}
+    agent_session: {inherit_context: $.step.analyze.session}
     prompt: |-
       本站工作已完成。请根据刚才的需求分析结论——scenario 文档的验收标准是否
       存在 BE 黑盒可守护面——从以下下一站选项中选出建议的下一站，并以
