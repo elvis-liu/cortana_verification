@@ -8,8 +8,4 @@
 
 ## 队列
 
-### 文档测试缺少相对链接有效性检查
-- ID: O-009
-- Status: open
-- Source: verify 初始需求梳理
-- Summary: test_readme.py 与 test_tools_readme.py 仅校验标题、关键词与尾随空格，未验证 Markdown 相对链接指向的文件是否存在，因此悬空链接（如 docs/origins/README.md）不会被基线测试发现。
+（暂无条目）

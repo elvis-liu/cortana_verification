@@ -8,8 +8,4 @@
 
 ## 队列
 
-### 为 origins 池增加按队列与状态的统计视图
-- ID: O-007
-- Status: open
-- Source: verify 初始需求梳理
-- Summary: 当前 origins list 按队列逐条输出，条目增多后难以快速看清各状态分布，可考虑补充统计摘要（数量、按 Status 分组）。
+（暂无条目）

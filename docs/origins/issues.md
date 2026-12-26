@@ -8,8 +8,4 @@
 
 ## 队列
 
-### 修复 future-work 分片引用的 origins README 缺失
-- ID: O-006
-- Status: open
-- Source: docs/origins/future-work/2026-12-24-6b2c7e1dc8771528f76a5524.md
-- Summary: future-work 分片以 ../README.md 为条目语法权威，但 docs/origins/README.md 不存在，导致分片中的引用链接悬空。
+（暂无条目）
