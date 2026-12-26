@@ -8,9 +8,8 @@
 
 ## 队列
 
-### 轻量设计验证：补充一个小工具说明
-- ID: O-002
-- Status: done（design: docs/designs/2026.12/tools-readme.md；PR 随链尾 prit）
-- Source: verify 活栈验收
-- Summary: 为仓库补一个最小的工具说明文档设计，验证轻量设计链从 origins 开链到收口。
-
+### 增加文档与仓库实际文件一致性检查
+- ID: O-006
+- Status: open
+- Source: 仓库现状盘点（README.md、tests/test_readme.py）
+- Summary: 当前测试只校验 README 的标题与关键片段，可考虑增加 unittest 解析文档中的路径引用并检查文件是否存在，以便及时发现文档漂移。

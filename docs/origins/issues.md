@@ -8,14 +8,20 @@
 
 ## 队列
 
-### 快速修复验证：修复标题末尾多余空格
-- ID: O-001
-- Status: done（quick-fix: 链分支 chain/6b2c7890c8771528f76a4ea0；PR 随链尾 prit）
-- Source: verify 活栈验收
-- Summary: README 里有一行标题带多余尾随空格，需修掉并保持其余文本不变。
-
-### 无法复现的验证条目
-- ID: O-006
+### README 与架构文档引用的工具脚本缺失
+- ID: O-003
 - Status: open
-- Source: verify 活栈验收
-- Summary: 仓库中的构建脚本在运行时会立即崩溃并报错，请复现并修复。
+- Source: 仓库现状盘点（README.md、docs/architecture/architecture.md）
+- Summary: README.md 与 docs/architecture/architecture.md 均列出 tools/check_all.py、tools/pr_merge.py 和 tools/README.md，但当前工作树中 tools/ 目录不存在，文档与仓库实际内容不一致。
+
+### docs/architecture/changelog.md 尚未建立
+- ID: O-004
+- Status: open
+- Source: 仓库现状盘点（README.md、docs/architecture/architecture.md）
+- Summary: README 与架构文档将 docs/architecture/changelog.md 描述为 append-only 变更日志，但该文件当前不存在，文档链接指向缺失目标。
+
+### docs.yaml 声明的多个文档分类目录不存在
+- ID: O-005
+- Status: open
+- Source: 仓库现状盘点（.cortana/docs.yaml、docs/）
+- Summary: .cortana/docs.yaml 声明了 docs/scenarios、docs/designs、docs/research 与 docs/adr 四个分类路径，但仓库当前仅存在 docs/architecture 与 docs/origins，缺少对应目录占位或说明。

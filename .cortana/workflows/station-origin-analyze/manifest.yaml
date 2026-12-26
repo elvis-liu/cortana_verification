@@ -1,3 +1,5 @@
+# 【套件模板·出生源】站点工作流 manifest——替换面:project_namespace 的
+# `verify_pilot_rehearsal` → 宿主项目命名空间。取材:.cortana/workflows/station-origin-analyze/。
 # bundle_id 自动派生为 "workflow:station-origin-analyze"
 version: "1"
 name: "station-origin-analyze"
@@ -6,7 +8,7 @@ description: "origin-analyze 产出 scenario 文档 → 评审面摘要 → huma
 workflow_yaml_file: "workflow.yaml"
 default_interaction_mode: "minimal"
 task_types: ["design"]
-project_namespace: cortana
+project_namespace: "verify_pilot_rehearsal"
 input:
   task_fields:
     - task_field: description
