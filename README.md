@@ -61,3 +61,5 @@ python3 -m unittest discover -s tests -v
 
 - `.cortana/` 下的契约与流程配置是唯一来源，改动需与契约变更配套，文档写作不得修改它们。
 - 文档与测试约定：所有文档行尾不得有多余空白（`tests/` 中有对应断言）。
+
+<!-- verify pinit content m5 content-update marker (rerun5): updated station-1 README content -->
