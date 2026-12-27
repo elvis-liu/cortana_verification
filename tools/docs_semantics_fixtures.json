@@ -1,0 +1,346 @@
+{
+  "_meta": {
+    "purpose": "Shared document-access semantics fixtures, double-consumed by tools/tests/test_docs_cli.py (subprocess CLI face) and be/tests/test_docs_contract_parity.py (platform-face projection over docs_manifest + docs_reader). Both sides build the same listing projection from the same manifest + file tree, so a rule drift on either implementation of docs-semantic-access-cli §5.2 / §5.3 goes red (AC-12). Same role as tools/ws_frame_contract_fixtures.json and tools/origins_pool_fixtures.json.",
+    "case_fields": {
+      "reading_cases": "name = stable slug (pytest id); desc = human note; manifest = raw `.cortana/docs.yaml` text; files = repo-relative path -> content; symlinks = repo-relative link path -> link target; dirs = extra empty directories; expect.manifest_valid (always true here); expect.categories = parsed declaration projection [{key, path, depth, exclude[]}]; expect.listings = [{key, state, items: [{id, title}]}] — every declared category has one entry",
+      "declaration_cases": "name / desc / manifest / dirs / expect.manifest_valid — the acceptance verdict both sides must agree on. `dirs` keeps CLI `validate` (which also checks declared directory existence) aligned with the parse verdict for accepted manifests; rejected manifests never reach that check"
+    }
+  },
+  "reading_cases": [
+    {
+      "name": "declaration-order-titles-and-depth",
+      "desc": "声明序即类别序；depth 缺省 0 只列本目录；depth 1 下钻一层；标题取首个 H1，无 H1 回退文件名主干",
+      "manifest": "docs:\n  categories:\n    - key: scenarios\n      path: docs/scenarios\n    - key: designs\n      path: docs/designs\n      depth: 1\n",
+      "files": {
+        "docs/scenarios/alpha.md": "# Alpha\n\nbody\n",
+        "docs/scenarios/beta.md": "no heading\n",
+        "docs/scenarios/nested/gamma.md": "# Gamma\n",
+        "docs/designs/top.md": "# Top\n",
+        "docs/designs/2026.11/delta.md": "# Delta\n",
+        "docs/designs/2026.11/deeper/epsilon.md": "# Epsilon\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "scenarios", "path": "docs/scenarios", "depth": 0, "exclude": []},
+          {"key": "designs", "path": "docs/designs", "depth": 1, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "scenarios",
+            "state": "ok",
+            "items": [
+              {"id": "docs/scenarios/alpha.md", "title": "Alpha"},
+              {"id": "docs/scenarios/beta.md", "title": "beta"}
+            ]
+          },
+          {
+            "key": "designs",
+            "state": "ok",
+            "items": [
+              {"id": "docs/designs/2026.11/delta.md", "title": "Delta"},
+              {"id": "docs/designs/top.md", "title": "Top"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "depth-two-levels",
+      "desc": "depth 2 恰好下钻两层，第三层不列",
+      "manifest": "docs:\n  categories:\n    - key: deep\n      path: docs/deep\n      depth: 2\n",
+      "files": {
+        "docs/deep/l0.md": "# L0\n",
+        "docs/deep/l1/a.md": "# L1A\n",
+        "docs/deep/l1/l2/b.md": "# L2B\n",
+        "docs/deep/l1/l2/l3/c.md": "# L3C\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "deep", "path": "docs/deep", "depth": 2, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "deep",
+            "state": "ok",
+            "items": [
+              {"id": "docs/deep/l0.md", "title": "L0"},
+              {"id": "docs/deep/l1/a.md", "title": "L1A"},
+              {"id": "docs/deep/l1/l2/b.md", "title": "L2B"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "exclude-prunes-files-and-subtrees",
+      "desc": "exclude 是单段 glob：命中文件只剪该文件，命中目录整棵剪掉",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n      depth: 2\n      exclude: [\"archive\", \"draft-*.md\"]\n",
+      "files": {
+        "docs/guides/keep.md": "# Keep\n",
+        "docs/guides/draft-1.md": "# Draft\n",
+        "docs/guides/archive/old.md": "# Old\n",
+        "docs/guides/archive/nested/x.md": "# X\n",
+        "docs/guides/topic/inside.md": "# Inside\n",
+        "docs/guides/topic/archive/y.md": "# Y\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "guides", "path": "docs/guides", "depth": 2, "exclude": ["archive", "draft-*.md"]}
+        ],
+        "listings": [
+          {
+            "key": "guides",
+            "state": "ok",
+            "items": [
+              {"id": "docs/guides/keep.md", "title": "Keep"},
+              {"id": "docs/guides/topic/inside.md", "title": "Inside"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "hidden-and-git-pruned",
+      "desc": ".git 与任意层以 . 开头的名字（文件或目录）一律剪枝",
+      "manifest": "docs:\n  categories:\n    - key: hidden\n      path: docs/hidden\n      depth: 2\n",
+      "files": {
+        "docs/hidden/keep.md": "# Keep\n",
+        "docs/hidden/.draft.md": "# Draft\n",
+        "docs/hidden/.notes/x.md": "# Notes\n",
+        "docs/hidden/.git/config.md": "# Git\n",
+        "docs/hidden/sub/ok.md": "# Sub Ok\n",
+        "docs/hidden/sub/.secret/y.md": "# Secret\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "hidden", "path": "docs/hidden", "depth": 2, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "hidden",
+            "state": "ok",
+            "items": [
+              {"id": "docs/hidden/keep.md", "title": "Keep"},
+              {"id": "docs/hidden/sub/ok.md", "title": "Sub Ok"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "symlinks-pruned",
+      "desc": "符号链接文件与目录都不列、不下钻（链接目标在仓库内也不列）",
+      "manifest": "docs:\n  categories:\n    - key: links\n      path: docs/links\n      depth: 1\n",
+      "files": {
+        "docs/links/real.md": "# Real\n",
+        "docs/links/sub/inner.md": "# Inner\n"
+      },
+      "symlinks": {
+        "docs/links/link.md": "real.md",
+        "docs/links/linked-dir": "sub"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "links", "path": "docs/links", "depth": 1, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "links",
+            "state": "ok",
+            "items": [
+              {"id": "docs/links/real.md", "title": "Real"},
+              {"id": "docs/links/sub/inner.md", "title": "Inner"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "markdown-only",
+      "desc": "只认 .md（大小写敏感），.MD / 其他后缀不列",
+      "manifest": "docs:\n  categories:\n    - key: md\n      path: docs/md\n",
+      "files": {
+        "docs/md/a.md": "# A\n",
+        "docs/md/B.MD": "# B\n",
+        "docs/md/notes.txt": "plain\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "md", "path": "docs/md", "depth": 0, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "md",
+            "state": "ok",
+            "items": [
+              {"id": "docs/md/a.md", "title": "A"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "titles-fence-and-fallback",
+      "desc": "代码围栏内的 # 不算标题；H1 带尾随 # 时去掉；无 H1 回退文件名主干",
+      "manifest": "docs:\n  categories:\n    - key: titles\n      path: docs/titles\n",
+      "files": {
+        "docs/titles/fenced.md": "```\n# not a title\n```\n# Real Title ###\n",
+        "docs/titles/html.md": "<h1>HTML</h1>\n",
+        "docs/titles/no-heading.md": "plain text\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "titles", "path": "docs/titles", "depth": 0, "exclude": []}
+        ],
+        "listings": [
+          {
+            "key": "titles",
+            "state": "ok",
+            "items": [
+              {"id": "docs/titles/fenced.md", "title": "Real Title"},
+              {"id": "docs/titles/html.md", "title": "html"},
+              {"id": "docs/titles/no-heading.md", "title": "no-heading"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty-category-state",
+      "desc": "目录存在但无 .md → state: empty（不是错误，也不是 unavailable）",
+      "manifest": "docs:\n  categories:\n    - key: empty\n      path: docs/empty\n",
+      "dirs": ["docs/empty"],
+      "files": {
+        "docs/empty/notes.txt": "plain\n"
+      },
+      "expect": {
+        "manifest_valid": true,
+        "categories": [
+          {"key": "empty", "path": "docs/empty", "depth": 0, "exclude": []}
+        ],
+        "listings": [
+          {"key": "empty", "state": "empty", "items": []}
+        ]
+      }
+    }
+  ],
+  "declaration_cases": [
+    {
+      "name": "valid-minimal",
+      "desc": "最小声明：单个类别、path 为相对目录",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n",
+      "dirs": ["docs/guides"],
+      "expect": {"manifest_valid": true}
+    },
+    {
+      "name": "valid-unknown-keys-ignored",
+      "desc": "未知键（顶层与类别内）忽略——CLI 不额外收紧平台接受的声明",
+      "manifest": "language: zh-CN\ndocs:\n  categories:\n    - key: guides\n      path: docs/guides\n      title: Guides\n      unknown:\n        nested: true\n",
+      "dirs": ["docs/guides"],
+      "expect": {"manifest_valid": true}
+    },
+    {
+      "name": "valid-no-docs-key",
+      "desc": "无 docs 键 = 未接入（空类别集），不是错误",
+      "manifest": "language: zh-CN\n",
+      "expect": {"manifest_valid": true}
+    },
+    {
+      "name": "invalid-top-level-sequence",
+      "desc": "顶层不是 mapping",
+      "manifest": "- key: guides\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-docs-not-mapping",
+      "desc": "docs 不是 mapping",
+      "manifest": "docs: 1\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-empty-categories",
+      "desc": "docs.categories 为空列表（空列表也是非法）",
+      "manifest": "docs:\n  categories: []\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-categories-not-list",
+      "desc": "docs.categories 不是列表",
+      "manifest": "docs:\n  categories: guides\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-category-entry-not-mapping",
+      "desc": "类别条目不是 mapping",
+      "manifest": "docs:\n  categories:\n    - just-a-string\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-key-uppercase",
+      "desc": "key 必须匹配 ^[a-z0-9][a-z0-9-]*$",
+      "manifest": "docs:\n  categories:\n    - key: Guides\n      path: docs/guides\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-path-absolute",
+      "desc": "path 必须是相对路径",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: /docs/guides\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-path-dotdot-segment",
+      "desc": "path 不允许 .. 段",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/../guides\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-path-markdown-file",
+      "desc": "path 必须是目录，不能以 .md 结尾",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides.md\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-depth-bool",
+      "desc": "depth: true 被 YAML 解析成 bool（int 子类），显式拒绝",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n      depth: true\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-depth-over-cap",
+      "desc": "depth 超过硬顶 8",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n      depth: 9\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-exclude-with-separator",
+      "desc": "exclude 项必须是单段 glob（不含 /）",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n      exclude: [\"a/b\"]\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-exclude-empty-pattern",
+      "desc": "exclude 项不能是空串",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n      exclude: [\"\"]\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-duplicate-key",
+      "desc": "类别 key 全局唯一",
+      "manifest": "docs:\n  categories:\n    - key: guides\n      path: docs/guides\n    - key: guides\n      path: docs/guides-2\n",
+      "expect": {"manifest_valid": false}
+    },
+    {
+      "name": "invalid-yaml-syntax",
+      "desc": "YAML 解析失败",
+      "manifest": "docs: [\n",
+      "expect": {"manifest_valid": false}
+    }
+  ]
+}
