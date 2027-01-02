@@ -1,37 +1,13 @@
-# 站点 workflow：design review 站（骨架同 station-feature-design，差异在 skill
-# 名与产出契约）。
-# 定位：对一篇已全落地的设计文档做**双面 review** —— Pass A 设计承诺 vs 实现现实
-# （七维对账）、Pass B 实现质量与运行效果（两维）；产出独立的 review 记录
-# `docs/designs/<YYYY.M>/<topic>-review.md`（固定结构：Verdict / 九维汇总表 /
-# GAP-N 明细 / Destinations），并在被 review 的设计文档顶部写 **Reviewed** 护栏
-# 标记。review 记录是一等产物：可 review、可入链、可被下游站（refine / test /
-# finalize）读取。
-# 骨架：produce → summarize（评审面摘要）→ human review_doc（初稿复审：摘要/全文
-# + 块级批注 + 只读咨询对话）→ annotate（按批注修改）→ resummarize（摘要刷新）→
-# review 回环重入（visit+1）→ direct_fix（skill 步继承
-# produce session，落地记录 §4 Direct fix 桶内直修项；空桶幂等空转）→ land（声明式调
-# cortana/chain-commit 把 review 记录 + **Reviewed** 标记 + 直修项一次提交到
-# 链分支并 push，不建 PR）→ recommend（按 review 结论选下一站）。
-# 本站**不产设计文档**；审查步（produce / annotate）不写代码，direct_fix 步只落
-# Direct fix 桶内条目（超界项留桶注记交 refine / origins）；有剩余 gap 时交下游
-# refine 站。
-# review_doc 的 content_path 指向 review 记录本身（不是被 review 的原设计文档）——
-# 这是本站与旧 refine-design 站的核心差异。
-# **设计族闭合语义**（防 review→refine→implement 无界循环）：review 的单位是
-# 「设计族」= 一篇设计 + 它的全部 <topic>-refine*.md 后代。任务描述通常给的是族根
-# （原设计）：族根已评审时，produce 评审族里最新一篇已落地未评审的后代；全族都已
-# 评审时族已闭合 —— produce 不写新记录、不改任何 Reviewed 标记，直接复用最新一份
-# review 记录路径作 doc_path，recommend 只能选 test / finalize。闭环族被重开
-# （"fresh full re-review" / 覆盖 canonical 记录）是链无限延续的成因，禁止。
-# recommend 放在 land 之后——推荐失败只 errored session 不阻塞提交成果，链侧求值
-# 落「推荐缺失」回退；链外执行 / 未注入 next_actions 时 land 直达 __end__。
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-design-review/。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
 default_persona: Coder
 
 steps:
   produce:
     kind: agent
     type: skill
-    skill: {name: cortana/design-review}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-design-review"}
     prompt: |-
       请以以下任务描述为对象完成本站产出（待 review 的设计文档路径见任务描述）：
       {{ $.input.brief }}
@@ -40,7 +16,7 @@ steps:
       + 全部 refine 后代）都已评审 → **族已闭合**：不要新写或覆盖任何 review 记录，
       不要改动任何 Reviewed 标记，直接把最新一份 <topic>-review.md 的路径作为
       doc_path 提交，并在报告首行写明 "family closed — no new review"。
-      评审时按 skill 约定产出 docs/designs/<YYYY.M>/<topic>-review.md（固定结构：§1 Verdict、
+      评审时按 skill 约定产出 <designs_dir>/<YYYY.M>/<topic>-review.md（固定结构：§1 Verdict、
       §2 九维汇总表、§3 GAP-N findings（每条带严重度与代码证据）、§4 Destinations），
       并在被 review 的设计文档顶部写入 **Reviewed** 一次性护栏标记。
       完成后调 submit_result 提交 doc_path（review 记录的仓库内相对路径；族已闭合时
@@ -60,7 +36,7 @@ steps:
   summarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       阅读 {{ $.step.produce.doc_path }} 全文，按 skill 约定生成评审面摘要，
       写入 .cortana/state/review-summaries/ 下的约定路径；完成后调
@@ -126,7 +102,7 @@ steps:
   resummarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       文档已更新。上一版摘要位于 {{ $.step.summarize.summary_path }}：先读它，
       在保留仍然成立内容的前提下更新摘要，覆盖写回同一路径；完成后调
@@ -144,8 +120,8 @@ steps:
   direct_fix:
     kind: agent
     type: skill
-    skill: {name: cortana/direct-fix}
-    agent_session: {inherit_from_step: produce}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-direct-fix"}
+    agent_session: {inherit_context: $.step.produce.session}
     prompt: |-
       复盘记录已通过人评。请落地记录 §4 Destinations 中 Direct fix 桶内的全部条目
       （记录路径：{{ $.step.produce.doc_path }}），按 skill 约定修复、跑检查门并回写
@@ -166,7 +142,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：
@@ -187,7 +163,7 @@ steps:
   recommend:
     kind: agent
     type: query
-    agent_session: {inherit_from_step: produce}
+    agent_session: {inherit_context: $.step.produce.session}
     prompt: |-
       本站工作已完成。请根据刚产出的复盘记录——§1 Verdict 的 Status、§2 九维汇总
       表、§3 是否存在 should-fix 及以上 findings、§4 Destinations 的归属（Direct

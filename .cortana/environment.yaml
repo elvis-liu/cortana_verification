@@ -1,0 +1,9 @@
+# .cortana/environment.yaml — host dev-environment declaration.
+# Written by `tools/devsuite.py install`; hand-editing is a first-class
+# maintenance face (the host is the life-long source, install-spec §8).
+gate:
+  full: CORTANA_TEST_MONGODB_URI=mongodb://cortana-test-mongodb:27017 CORTANA_TEST_DB_REQUIRED=1
+    uv run python tools/check_all.py --timeout 0
+  incremental: python3 tools/check_all.py --changed
+language: py
+test: python3 tools/check_all.py

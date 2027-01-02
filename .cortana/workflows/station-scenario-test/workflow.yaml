@@ -1,19 +1,13 @@
-# 站点 workflow：scenario test 站：produce（摘 @wip、跑绿、翻译偏差修复）完成后
-# 直接 land（cortana/chain-commit 提交到链分支并 push，不建 PR）——无站内 human
-# review。红 spec 三类处置：spec 翻译偏差站内自修；实现真没到位走链内 test →
-# implement 返工回边重建实现站任务；AC 歧义链外回 origin-analyze（scenario §4 Out
-# 已记已知限制）。多后继站加 recommend 步（task-chain-advance-recommendation
-# §14.2）：继承 produce session 全上下文（唯一见过 spec 处置报告的上下文），从
-# 注入的 $.input.next_actions 中选出建议下一站并物化 $.context.next_action；放在
-# land 之后——推荐失败只 errored session 不阻塞提交成果，链侧求值落「推荐缺失」
-# 回退。链外执行 / 未注入时 land 直达 __end__，行为与无本步时完全一致。
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-scenario-test/。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
 default_persona: Coder
 
 steps:
   produce:
     kind: agent
     type: skill
-    skill: {name: cortana/scenario-test}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-scenario-test"}
     prompt: |-
       请以以下任务描述为对象完成本站产出（scenario / design 文档路径见任务描述）：
       {{ $.input.brief }}
@@ -35,7 +29,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：
@@ -56,7 +50,7 @@ steps:
   recommend:
     kind: agent
     type: query
-    agent_session: {inherit_from_step: produce}
+    agent_session: {inherit_context: $.step.produce.session}
     prompt: |-
       本站工作已完成。请根据刚才的 spec 处置报告——是否全部转守护且跑绿、
       红 spec 属哪类处置（实现未到位 / 站内自修 / AC 歧义）——从以下下一站

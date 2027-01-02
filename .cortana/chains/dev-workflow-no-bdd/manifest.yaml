@@ -1,0 +1,4 @@
+version: "1"
+name: "dev-workflow-no-bdd"
+display_name: "开发流程主链（无 BDD 变体）"
+description: "无 BDD 变体开发链:需求分析 → 功能设计 → 分阶段落地(循环)→ 设计复盘 →(改进设计)→ 收尾;不含黑盒 spec / BDD 转守护两站,面向无 BDD 测试栈宿主"

@@ -1,16 +1,17 @@
-# 站点 workflow：quick fix 站（chain-variants-lightweight-and-quickfix §5.3.4）。
-# 三步同任务同会话链内 step 边界：analyze_reproduce（cortana/quick-analyze 只读：
-# 分析根因 → 实际复现 → 给出修复后验收方式；reproduced=false → __fail__）→
-# fix（cortana/quick-fix：最小修复 + 补测试 + 按验收验证 + 宿主增量门禁；
-# verified=false → __fail__）→ land（cortana/chain-commit 提交链分支，不建 PR）。
-# 全部跨 step 信息走 structured result + $.step.*，无任何 inherit_from_step。
+# 【套件模板·出生源】站点 workflow——quick fix 站。三步同任务同会话链内 step 边界：
+# analyze_reproduce（quick-analyze 只读：分析根因 → 实际复现 → 给出修复后验收方式；
+# reproduced=false → __fail__）→ fix（quick-fix：最小修复 + 补测试 + 按验收验证 +
+# 宿主增量门禁；verified=false → __fail__）→ land（chain-commit 提交链分支，不建 PR）。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
+# 全部跨 step 信息走 structured result + $.step.*，无任何 inherit_context 会话继承。
 default_persona: Coder
 
 steps:
   analyze_reproduce:
     kind: agent
     type: skill
-    skill: {name: cortana/quick-analyze}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-quick-analyze"}
     prompt: |-
       {{ $.input.brief }}
       完成阶段一：分析根因、实际复现问题、给出明确的修复后验收方式（可为测试要求）。
@@ -41,7 +42,7 @@ steps:
   fix:
     kind: agent
     type: skill
-    skill: {name: cortana/quick-fix}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-quick-fix"}
     prompt: |-
       {{ $.input.brief }}
       根因: {{ $.step.analyze_reproduce.root_cause }}
@@ -66,7 +67,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：

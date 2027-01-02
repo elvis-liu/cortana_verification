@@ -1,0 +1,140 @@
+# 【套件模板·出生源】无 BDD 变体链——由完整开发链派生，绕开 specify / test 两站
+# （analyze / design / implement / review / refine / finalize），含后继边 / outputs /
+# 推荐 / policies。
+# 替换面:每站 task.workflow 的 `verify_origins_devsuite_adoption/station-*` 前缀 → 宿主项目命名空间
+# (占位值保持引号,替换后仍为合法 YAML);`{{ chain.topic }}` 为开链运行占位,安装时保留。
+# 站文本只留流程语义;宿主事实（布局 / 测试栈 / 命令 / 约束清单 / forge）经宿主声明面读取。
+# 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
+head: analyze
+# 宿主适用声明(chain-open-host-language-variant-guard §5.6):无 BDD 站,适用宿主
+# 语言等同 suite.yaml::applies.languages。
+applies:
+  languages: [python, typescript, wechat-miniprogram]
+stations:
+  analyze:
+    # 链首站同规则声明 head 双模板(chain-head-unification D1/D3):title /
+    # description 均为开链渲染模板(占位符仅 chain.topic),开链请求只填
+    # chain_topic;渲染后 description 经 station-origin-analyze 的
+    # input.task_fields(description → brief)流入 head 站初始 context,
+    # 供本站及下游各站消费。
+    task:
+      title: 需求分析 - {{ chain.topic }}
+      description: 完成主题「{{ chain.topic }}」的需求分析,产出 scenario 文档(固定六段结构)。
+      type: design
+      workflow: "verify_origins_devsuite_adoption/station-origin-analyze"
+    outputs:
+      scenario_doc: "$.context.doc_path"
+    next:
+      - {to: design, label: "AC 无 BE 黑盒面 → 直跳功能设计"}
+
+  design:
+    task:
+      title: 功能设计 - {{ chain.topic }}
+      description: |-
+        产出设计文档(含分阶段实施计划)。scenario 文档: {{ analyze.scenario_doc! }}
+      type: design
+      workflow: "verify_origins_devsuite_adoption/station-feature-design"
+    outputs:
+      design_doc: "$.context.doc_path"
+    next: [implement]
+
+  implement:
+    task:
+      title: 分阶段落地 - {{ chain.topic }}
+      description: |-
+        按设计文档落地下一个未实施 phase(若给出改进设计文档,优先按其 phase 落地)。
+        design 文档: {{ design.design_doc! }};改进设计文档: {{ refine.refine_doc }}
+      type: develop
+      workflow: "verify_origins_devsuite_adoption/station-phase-implement"
+    # 多后继站启用推荐(task-chain-advance-recommendation §14):注入后继选项,
+    # 推荐 = 推荐 step 产出($.context.next_action,workflow 的 recommend 步物化)。
+    inject_next_actions: true
+    recommendation: $.context.next_action
+    next:
+      - {to: implement, label: "落地下一 phase"}
+      - {to: review, label: "全部落地 → 复盘本设计(必经)"}
+
+  # 复盘站(必经):对一篇已全落地的设计做设计与实现双面 review,产出独立 review
+  # 记录(<topic>-review.md)并给原设计打 **Reviewed** 一次性标记;人评通过后站内
+  # direct_fix 步(继承 produce 审查 session)落地记录 §4 Direct fix 桶内直修项,
+  # land 一次 chain-commit 全部站产物。两后继:Refinement 桶有剩余 gap 且要修 →
+  # refine 站产改进设计;不修 → 直接 finalize。本站不开决策腿——「修不修
+  # 剩余 gap」由链边的人择边表达,review 记录只陈述事实与去向建议。
+  # 设计族闭合(防 review→refine 无界循环):review 单位是「原设计 + 全部 refine
+  # 后代」;族里已有评审记录的成员不再重审,全族都有记录时族已闭合——本站直接复用
+  # 最新一份 review 记录、recommend 只能选 refine / finalize,不得新开 refine。
+  review:
+    task:
+      title: 设计复盘 - {{ chain.topic }}
+      description: |-
+        对设计文档做落地后双面 review(设计承诺 vs 实现 + 实现质量与运行效果),产出 review 记录;人评后落地记录 Direct fix 桶内直修项。design 文档: {{ design.design_doc! }}
+        先做设计族判定:该文档已评审时,评审本族最新一篇已落地未评审的 <topic>-refine*.md;本族(原设计 + 全部 refine 后代)已全部评审 → 族已闭合,不新写/覆盖 review 记录、不改任何 Reviewed 标记,直接复用最新一份 review 记录,下一步走 test / finalize。
+      type: design
+      workflow: "verify_origins_devsuite_adoption/station-design-review"
+    # 多后继站启用推荐(task-chain-advance-recommendation §14):注入后继选项,
+    # 推荐 = 推荐 step 产出($.context.next_action,workflow 的 recommend 步物化)。
+    inject_next_actions: true
+    recommendation: $.context.next_action
+    outputs:
+      review_doc: "$.context.doc_path"
+    next:
+      - {to: refine, label: "有 gap → 产改进设计"}
+      - {to: finalize, label: "无 gap / 本轮不修 → 收尾"}
+
+  # 改进设计站:把 review 记录的 gap 清单闭合为分 phase 的 <topic>-refine.md。
+  # 单后继 implement —— 改进设计的 phase 必须逐个落地,落地完再由 implement 的
+  # 后继边决定 review / finalize,故本站无 recommend 步。
+  refine:
+    task:
+      title: 改进设计 - {{ chain.topic }}
+      description: |-
+        按 review 记录的 gap 清单产出改进设计文档(分 phase)。原设计文档: {{ design.design_doc! }};review 记录: {{ review.review_doc! }}
+      type: design
+      workflow: "verify_origins_devsuite_adoption/station-refine-design"
+    outputs:
+      refine_doc: "$.context.doc_path"
+    next: [implement]
+
+  finalize:
+    task:
+      title: 收尾 - {{ chain.topic }}
+      description: |-
+        核验 scenario 派生设计全落地 + 同步 <architecture_dir>/architecture.md + 承诺型遗留引流回 <pool_dir>/ + origin item 标 done。scenario 文档: {{ analyze.scenario_doc! }}
+      type: design
+      workflow: "verify_origins_devsuite_adoption/station-scenario-finalize"
+
+# 执行策略(task-chain-execution-policy §5 DSL):声明两档供开链时选择或
+# 设两级默认;不选则现状全人工,与「全手动」等价(仅差显式命名)。
+policies:
+  全自动:
+    # 无人值守档:站 done 按推荐自动物化后继(单后继站同样自动),物化站
+    # 自动 kickoff,agent 待决策项 / ask user question 自动采纳倾向,
+    # permission ask 统一授予;analyze / design / review / refine 四站的人评
+    # review 自动应答 approve。链上无 chat step,end_chat 声明当前无触发面,
+    # chat step 入链后自动生效。
+    advance: auto
+    auto_start: true
+    agent_decisions: adopt
+    permission_asks: grant
+    questions: adopt
+    end_chat: auto
+    # 合入许可(chain-policy-merge-and-inherit-decoupling §5.1):clean open 裁决后
+    # 由平台派发 workflow 声明的确定性合入步骤代合入;其余档缺省 manual = PR 建出
+    # 后等人工 review + 人工合入。
+    merge: auto
+    human_answers:
+      - {station: analyze, step: review, choice: approve}
+      - {station: design, step: review, choice: approve}
+      - {station: review, step: review, choice: approve}
+      - {station: refine, step: review, choice: approve}
+  手动决策:
+    # 半自动档:推进 / 权限族自动——站 done 按推荐自动物化后继(单后继站
+    # 同样自动),物化站自动 kickoff,permission ask 统一授予;决策 / 评审族
+    # 留人工——agent 待决策项、analyze / design / review / refine 四站的人评
+    # review、ask user question 均等待人工(未声明键 = 缺省手动)。多后继站
+    # (如 review)由人择边,「修不修剩余 gap」不受推荐影响(Direct fix 桶内的
+    # 直修已固化为站内 direct_fix 步,不在择边面上)。
+    advance: auto
+    auto_start: true
+    permission_asks: grant
+  全手动: {}

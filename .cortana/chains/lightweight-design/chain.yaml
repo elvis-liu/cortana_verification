@@ -1,22 +1,24 @@
-# 轻量设计链(chain-variants-lightweight-and-quickfix D1/D2):无上游 scenario 的
-# 小到中型改动 / 重构 / 需要设计文档的 bugfix。站序 design → implement(自环) →
-# review(必经,含 direct_fix) → refine(可选) → finalize(复用 station-scenario-finalize
-# 的 lite path 与链尾收口)。各站 land 只 commit+push 到链分支(不建 PR),链尾
-# finalize 的 land_open/land-gate/merge-verdict 负责整链一个 PR 与判定门收口。
-# 与 dev-workflow 的差异:跳过 analyze / specify / test(无 scenario、无 BDD 映射),
-# 复用既有 5 个 station workflow,仅 prompt 做轻量泛化;全程 outputs → 下游输入
-# 传递,不写任何 agent_session / inherit_from_step。
+# 【套件模板·出生源】轻量设计链——无上游 scenario 的小到中型改动 / 重构 / 需要
+# 设计文档的 bugfix（design → implement(自环) → review(必经,含 direct_fix) →
+# refine(可选) → finalize）。共享站点复用 dev-workflow 的 5 个站点 workflow 模板
+# （design / implement / review / refine / finalize），不复制副本。
+# 替换面:每站 task.workflow 的 `verify_origins_devsuite_adoption/station-*` 前缀 → 宿主项目命名空间
+# (占位值保持引号,替换后仍为合法 YAML);`{{ chain.topic }}` 与 `{{ chain.origin_id }}`
+# 为开链运行占位,安装时保留。
 # 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
 head: design
+# 宿主适用声明(chain-open-host-language-variant-guard §5.6):无 BDD 站,适用宿主
+# 语言等同 suite.yaml::applies.languages。
+applies:
+  languages: [python, typescript, wechat-miniprogram]
 stations:
   design:
-    # 链首站同规则声明 head 双模板(chain-head-unification D1/D3):title 占位符
-    # 仅 chain.topic;description 另允许可选 chain.origin_id(来源 origins 条目 ID,
-    # 非 origins 开链渲染空串;chain-variants-lightweight-and-quickfix-refine P1),
-    # 开链请求只填 chain_topic;渲染后 description 经 station-feature-design 的
+    # 链首站同规则声明 head 双模板:title 占位符仅 chain.topic;description 另允许
+    # 可选 chain.origin_id(来源 origins 条目 ID,非 origins 开链渲染空串),开链
+    # 请求只填 chain_topic;渲染后 description 经 station-feature-design 的
     # input.task_fields(description → brief)流入 head 站初始 context。
     # 无上游 scenario 时按 feature-design skill 的 mid-chain 入口工作;主题来自
-    # origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查(D7/D10)。
+    # origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查。
     task:
       title: 功能设计 - {{ chain.topic }}
       description: |-
@@ -27,30 +29,30 @@ stations:
         读取 Summary 作为背景；为空则按标题反查池条目（python3 -m
         agent_runner.mechanisms.origins list）。
       type: design
-      workflow: cortana/station-feature-design
+      workflow: "verify_origins_devsuite_adoption/station-feature-design"
     outputs:
       design_doc: "$.context.doc_path"
     next: [implement]
 
   implement:
-    # 多后继站启用推荐(task-chain-advance-recommendation §14):注入后继选项,
-    # 推荐 = 推荐 step 产出($.context.next_action,workflow 的 recommend 步物化)。
+    # 多后继站启用推荐:注入后继选项,推荐 = 推荐 step 产出($.context.next_action,
+    # workflow 的 recommend 步物化)。
     task:
       title: 分阶段落地 - {{ chain.topic }}
       description: |-
         按设计文档落地下一个未实施 phase（若给出改进设计文档，优先按其 phase 落地）。
         design 文档: {{ design.design_doc! }};改进设计文档: {{ refine.refine_doc }}
       type: develop
-      workflow: cortana/station-phase-implement
+      workflow: "verify_origins_devsuite_adoption/station-phase-implement"
     inject_next_actions: true
     recommendation: $.context.next_action
     next:
       - {to: implement, label: "落地下一 phase"}
       - {to: review, label: "全部落地 → 复盘本设计（必经）"}
 
-  # 复盘站(必经,dev-workflow-review-mandatory 口径):对设计文档做落地后双面
-  # review,产出 review 记录;人评后由站内 direct_fix 步落地 Direct fix 桶直修项。
-  # 轻量链无 test 站,后继只有 refine / finalize 两条边。
+  # 复盘站(必经):对设计文档做落地后双面 review,产出 review 记录;人评后由站内
+  # direct_fix 步落地 Direct fix 桶直修项。轻量链无 test 站,后继只有 refine /
+  # finalize 两条边。
   review:
     task:
       title: 设计复盘 - {{ chain.topic }}
@@ -58,7 +60,7 @@ stations:
         对设计文档做落地后双面 review（设计承诺 vs 实现 + 实现质量与运行效果），产出 review 记录；
         人评后落地记录 Direct fix 桶内直修项。design 文档: {{ design.design_doc! }}
       type: design
-      workflow: cortana/station-design-review
+      workflow: "verify_origins_devsuite_adoption/station-design-review"
     inject_next_actions: true
     recommendation: $.context.next_action
     outputs:
@@ -76,7 +78,7 @@ stations:
         按 review 记录的 gap 清单产出改进设计文档（分 phase）。
         原设计文档: {{ design.design_doc! }};review 记录: {{ review.review_doc! }}
       type: design
-      workflow: cortana/station-refine-design
+      workflow: "verify_origins_devsuite_adoption/station-refine-design"
     outputs:
       refine_doc: "$.context.doc_path"
     next: [implement]
@@ -87,15 +89,14 @@ stations:
     task:
       title: 收尾 - {{ chain.topic }}
       description: |-
-        核验设计全落地 + 同步 docs/architecture/architecture.md + 遗留引流回 docs/origins/
+        核验设计全落地 + 同步 <architecture_dir>/architecture.md + 承诺型遗留引流回 <pool_dir>/
         （轻量路径：无上游 scenario 的设计文档）。设计文档: {{ design.design_doc! }}
         来源 origins 条目: {{ chain.origin_id }}
       type: design
-      workflow: cortana/station-scenario-finalize
+      workflow: "verify_origins_devsuite_adoption/station-scenario-finalize"
 
-# 执行策略(task-chain-execution-policy §5 DSL):声明三档供开链时选择或设默认。
-# 全自动另含 merge: auto(chain-policy-merge-and-inherit-decoupling §5.1):判定门
-# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = PR 建出后等人工
+# 执行策略:声明三档供开链时选择或设默认。全自动另含 merge: auto——判定门
+# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = 建出后等人工
 # review + 人工合入。human_answers 只列本链实际存在的站(design / review / refine
 # 的 review 步),不引用不存在的 analyze / specify / test。
 policies:

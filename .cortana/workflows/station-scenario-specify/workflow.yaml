@@ -1,11 +1,13 @@
-# 站点 workflow：BDD spec 站（骨架同 station-origin-analyze，差异仅 skill 名与产出契约）。
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-scenario-specify/。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
 default_persona: Coder
 
 steps:
   produce:
     kind: agent
     type: skill
-    skill: {name: cortana/scenario-specify}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-scenario-specify"}
     prompt: |-
       {{ $.input.brief }}
       完成后调 submit_result 提交 doc_path（主 .feature 文件的仓库内相对路径）。
@@ -24,7 +26,7 @@ steps:
   summarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       阅读 {{ $.step.produce.doc_path }} 全文，按 skill 约定生成评审面摘要，
       写入 .cortana/state/review-summaries/ 下的约定路径；完成后调
@@ -90,7 +92,7 @@ steps:
   resummarize:
     kind: agent
     type: skill
-    skill: {name: review-summarize}
+    skill: {name: "review-summarize"}
     prompt: |-
       文档已更新。上一版摘要位于 {{ $.step.summarize.summary_path }}：先读它，
       在保留仍然成立内容的前提下更新摘要，覆盖写回同一路径；完成后调
@@ -108,7 +110,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：

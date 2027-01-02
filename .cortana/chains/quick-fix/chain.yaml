@@ -1,5 +1,5 @@
-# 快速修复链(chain-variants-lightweight-and-quickfix D3–D7):无设计文档、无
-# scenario 的一次性修复。站序 fix → review → land(3 站):
+# 【套件模板·出生源】快速修复链——无设计文档、无 scenario 的一次性修复。
+# 站序 fix → review → land(3 站):
 #   fix(station-quick-fix):analyze_reproduce(quick-analyze 只读:根因 + 实际复现 +
 #     修复后验收方式;reproduced=false → __fail__)→ fix(quick-fix 最小修复 + 补测试
 #     + 按验收验证 + 宿主增量门禁;verified=false → __fail__)→ land(chain-commit
@@ -11,20 +11,26 @@
 #     done,否则 no-op)→ origin_closed=true 经 land-commit 提交池文件 → prit 只建 PR
 #     → land-gate ↔ repair-verdict / merge-verdict 判定门收口(merge-verdict 派发由
 #     策略 merge: auto 决定)。
+# 替换面:每站 task.workflow 的 `verify_origins_devsuite_adoption/station-*` 前缀 → 宿主项目命名空间
+# (占位值保持引号,替换后仍为合法 YAML);`{{ chain.topic }}` 与 `{{ chain.origin_id }}`
+# 为开链运行占位,安装时保留。
 # 全程跨站信息走 outputs/inputs 声明;站内跨 step 信息走 structured result +
-# $.step.*,不写任何 agent_session / inherit_from_step。
+# $.step.*,不写任何 agent_session / inherit_context。
 # 无人工 review step:人工把关由链策略控制(手动决策 / 全手动 → PR 等人 review +
 # 人工 merge;全自动 → 判定门通过后自动合入)。
 # 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
 head: fix
+# 宿主适用声明(chain-open-host-language-variant-guard §5.6):无 BDD 站,适用宿主
+# 语言等同 suite.yaml::applies.languages。
+applies:
+  languages: [python, typescript, wechat-miniprogram]
 stations:
   fix:
-    # 链首站同规则声明 head 双模板(chain-head-unification D1/D3):title 占位符
-    # 仅 chain.topic;description 另允许可选 chain.origin_id(来源 origins 条目 ID,
-    # 非 origins 开链渲染空串;chain-variants-lightweight-and-quickfix-refine P1),
-    # 开链请求只填 chain_topic;渲染后 description 经 station-quick-fix 的
+    # 链首站同规则声明 head 双模板:title 占位符仅 chain.topic;description 另允许
+    # 可选 chain.origin_id(来源 origins 条目 ID,非 origins 开链渲染空串),开链
+    # 请求只填 chain_topic;渲染后 description 经 station-quick-fix 的
     # input.task_fields(description → brief)流入 head 站初始 context。
-    # 主题来自 origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查(D7/D10)。
+    # 主题来自 origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查。
     task:
       title: 快速修复 - {{ chain.topic }}
       description: |-
@@ -35,7 +41,7 @@ stations:
         读取 Summary 作为背景；为空则按标题反查池条目（python3 -m
         agent_runner.mechanisms.origins list）。
       type: develop
-      workflow: cortana/station-quick-fix
+      workflow: "verify_origins_devsuite_adoption/station-quick-fix"
     outputs:
       root_cause: "$.context.root_cause"
       repro_steps: "$.context.repro_steps"
@@ -56,7 +62,7 @@ stations:
         复现证据: {{ fix.repro_evidence! }}；修复后验收方式: {{ fix.acceptance! }}
         修复摘要: {{ fix.fix_summary! }}
       type: review
-      workflow: cortana/station-quick-review
+      workflow: "verify_origins_devsuite_adoption/station-quick-review"
     next: [land]
 
   # 链尾收口站:可复用 station-chain-land(前置 origin_close / land-commit → prit 只建 PR
@@ -69,11 +75,10 @@ stations:
         链检测到 PR 合入后由平台收尾。链主题: {{ chain.topic }}
         来源 origins 条目: {{ chain.origin_id }}
       type: custom
-      workflow: cortana/station-chain-land
+      workflow: "verify_origins_devsuite_adoption/station-chain-land"
 
-# 执行策略(task-chain-execution-policy §5 DSL):声明三档供开链时选择或设默认。
-# 全自动另含 merge: auto(chain-policy-merge-and-inherit-decoupling §5.1):判定门
-# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = PR 建出后等人工
+# 执行策略:声明三档供开链时选择或设默认。全自动另含 merge: auto——判定门
+# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = 建出后等人工
 # review + 人工合入。
 policies:
   全自动:

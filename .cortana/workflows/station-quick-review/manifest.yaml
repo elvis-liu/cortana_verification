@@ -1,3 +1,5 @@
+# 【套件模板·出生源】站点工作流 manifest——替换面:project_namespace 的
+# `verify_origins_devsuite_adoption` → 宿主项目命名空间。取材:.cortana/workflows/station-quick-review/。
 # bundle_id 自动派生为 "workflow:station-quick-review"
 version: "1"
 name: "station-quick-review"
@@ -6,7 +8,7 @@ description: "轻量只读 diff review（verdict pass/concerns + findings）→ 
 workflow_yaml_file: "workflow.yaml"
 default_interaction_mode: "minimal"
 task_types: ["review"]
-project_namespace: cortana
+project_namespace: "verify_origins_devsuite_adoption"
 input:
   task_fields:
     - task_field: description

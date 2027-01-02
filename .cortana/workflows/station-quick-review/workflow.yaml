@@ -1,9 +1,11 @@
-# 站点 workflow：quick review 站（chain-variants-lightweight-and-quickfix §5.3.5）。
-# 轻量只读 diff review（agent+query 内联 prompt，不单立 skill）→ verdict=concerns
-# 时站内 rework_fix（cortana/quick-fix 返工模式；verified=false → __fail__）→
-# land（cortana/chain-commit 提交链分支，不建 PR）；pass 直接 __end__（树干净，
-# 不提交）。返工是 step 不是链站：契约经 $.step.review.* 传递，不依赖会话继承。
-# 不自动返工循环：返工后由 verified 把关，不再二次 review。
+# 【套件模板·出生源】站点 workflow——quick review 站。轻量只读 diff review
+# （agent+query 内联 prompt，不单立 skill）→ verdict=concerns 时站内 rework_fix
+# （quick-fix 返工模式；verified=false → __fail__）→ land（chain-commit 提交链分支，
+# 不建 PR）；pass 直接 __end__（树干净，不提交）。返工是 step 不是链站：契约经
+# $.step.review.* 传递，不依赖会话继承。不自动返工循环：返工后由 verified 把关，
+# 不再二次 review。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
 default_persona: Coder
 
 steps:
@@ -12,8 +14,9 @@ steps:
     type: query
     prompt: |-
       {{ $.input.brief }}
-      对本链分支相对主干（origin/main）的变更做轻量只读 review：查看
-      git log origin/main..HEAD 与 git diff origin/main...HEAD 及相关文件，
+      对本链分支相对主干（宿主的目标/默认分支 origin/<base>，从宿主声明的目标分支或
+      git symbolic-ref refs/remotes/origin/HEAD 解析）的变更做轻量只读 review：
+      查看 git log origin/<base>..HEAD 与 git diff origin/<base>...HEAD 及相关文件，
       核对是否命中根因、是否满足验收方式、测试覆盖、无关改动与回归风险。
       不得修改任何文件、不得提交。
       结论规则：findings 含 blocker 或 should-fix → verdict=concerns，并在 findings
@@ -47,7 +50,7 @@ steps:
   rework_fix:
     kind: agent
     type: skill
-    skill: {name: cortana/quick-fix}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-quick-fix"}
     prompt: |-
       {{ $.input.brief }}
       针对 review 的阻断项返工修复（模式：返工）：
@@ -71,7 +74,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本次 review 返工修复的未提交变更提交到当前 checkout 的链分支并 push
       （不建 PR；分支名以 git branch --show-current 为准）。任务背景如下：

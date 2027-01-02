@@ -1,3 +1,6 @@
+# 【套件模板·出生源】站点工作流 manifest——替换面:project_namespace 的
+# `verify_origins_devsuite_adoption` → 宿主项目命名空间。取材:.cortana/workflows/station-phase-implement/。
+# bundle_id 自动派生为 "workflow:station-phase-implement"
 # bundle_id 自动派生为 "workflow:station-phase-implement"
 version: "1"
 name: "station-phase-implement"
@@ -6,7 +9,7 @@ description: "phase-implement skill 落地一个 phase（不自动入仓）→ l
 workflow_yaml_file: "workflow.yaml"
 default_interaction_mode: "minimal"
 task_types: ["develop"]
-project_namespace: cortana
+project_namespace: "verify_origins_devsuite_adoption"
 input:
   task_fields:
     - task_field: description

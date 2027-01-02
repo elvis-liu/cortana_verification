@@ -1,17 +1,13 @@
-# 站点 workflow：phase implement 站：implement 落码与回写设计文档（不提交），
-# 完成后直接 land（cortana/chain-commit 提交到链分支并 push，不建 PR）——无 human
-# review，phase 质量由站内检查门与链尾整链 PR 把关。链上多后继站加 recommend 步
-# （task-chain-advance-recommendation §14.2）：继承 implement session 全上下文，从
-# 注入的 $.input.next_actions 中选出建议下一站并物化 $.context.next_action；放在
-# land 之后——推荐失败只 errored session 不阻塞提交成果，链侧求值落「推荐缺失」
-# 回退。链外执行 / 未注入时 land 直达 __end__，行为与无本步时完全一致。
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-phase-implement/。
+# 替换面:skill 引用为套件自带 `verify_origins_devsuite_adoption/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `verify_origins_devsuite_adoption` 替换面。
 default_persona: Coder
 
 steps:
   implement:
     kind: agent
     type: skill
-    skill: {name: cortana/phase-implement}
+    skill: {name: "verify_origins_devsuite_adoption/cortana-phase-implement"}
     prompt: |-
       {{ $.input.brief }}
       按设计文档落地下一个未实施 phase（实现 + 测试 + 回写设计文档），不要建 PR、
@@ -31,7 +27,7 @@ steps:
   land:
     kind: agent
     type: skill
-    skill: {name: cortana/chain-commit}
+    skill: {name: "chain-commit"}
     prompt: |-
       请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
       分支名以 git branch --show-current 为准）。任务背景如下：
@@ -52,7 +48,7 @@ steps:
   recommend:
     kind: agent
     type: query
-    agent_session: {inherit_from_step: implement}
+    agent_session: {inherit_context: $.step.implement.session}
     prompt: |-
       本站工作已完成。请根据刚才的落地进展——设计文档是否还有未实施的
       phase、是否还有待转守护的 BDD spec 面——从注入的下一站选项
